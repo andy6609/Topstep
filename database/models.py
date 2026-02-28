@@ -42,3 +42,25 @@ CREATE TABLE IF NOT EXISTS ohlcv_1h (
     timestamp       TIMESTAMP NOT NULL UNIQUE
 );
 """
+
+# computed analytics results (volatility, pnl, risk metrics)
+CREATE_ANALYTICS_TABLE = """
+CREATE TABLE IF NOT EXISTS analytics_results (
+    id              BIGSERIAL PRIMARY KEY,
+    symbol          VARCHAR(20) NOT NULL,
+    metric_name     VARCHAR(50) NOT NULL,
+    metric_value    DECIMAL(20, 8) NOT NULL,
+    window_size     INTEGER,
+    timestamp       TIMESTAMP NOT NULL
+);
+"""
+
+# indexes for fast timestamp-based range queries
+CREATE_INDEXES = [
+    "CREATE INDEX IF NOT EXISTS idx_trades_timestamp ON trades(timestamp);",
+    "CREATE INDEX IF NOT EXISTS idx_trades_symbol ON trades(symbol);",
+    "CREATE INDEX IF NOT EXISTS idx_ohlcv_1m_timestamp ON ohlcv_1m(timestamp);",
+    "CREATE INDEX IF NOT EXISTS idx_ohlcv_1h_timestamp ON ohlcv_1h(timestamp);",
+    "CREATE INDEX IF NOT EXISTS idx_analytics_timestamp ON analytics_results(timestamp);",
+    "CREATE INDEX IF NOT EXISTS idx_analytics_metric ON analytics_results(metric_name);",
+]

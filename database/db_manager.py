@@ -70,3 +70,38 @@ class DatabaseManager:
                 )
 
         return time.perf_counter() - start
+
+    def insert_ohlcv(self, table: str, candles: List[Dict]) -> float:
+        """Batch insert OHLCV candles. ON CONFLICT DO NOTHING prevents duplicates."""
+        start = time.perf_counter()
+
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                if table == "ohlcv_1m":
+                    values = [
+                        (c["symbol"], c["open"], c["high"], c["low"],
+                         c["close"], c["volume"], c["trade_count"], c["timestamp"])
+                        for c in candles
+                    ]
+                    extras.execute_values(
+                        cur,
+                        f"""INSERT INTO {table}
+                            (symbol, open, high, low, close, volume, trade_count, timestamp)
+                            VALUES %s ON CONFLICT (timestamp) DO NOTHING""",
+                        values
+                    )
+                else:  # ohlcv_1h
+                    values = [
+                        (c["symbol"], c["open"], c["high"], c["low"],
+                         c["close"], c["volume"], c["timestamp"])
+                        for c in candles
+                    ]
+                    extras.execute_values(
+                        cur,
+                        f"""INSERT INTO {table}
+                            (symbol, open, high, low, close, volume, timestamp)
+                            VALUES %s ON CONFLICT (timestamp) DO NOTHING""",
+                        values
+                    )
+
+        return time.perf_counter() - start

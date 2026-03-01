@@ -37,3 +37,15 @@ class DatabaseManager:
             raise
         finally:
             self.pool.putconn(conn)
+
+    def initialize(self):
+        """Create all tables and indexes. Call once on first run."""
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(CREATE_TRADES_TABLE)
+                cur.execute(CREATE_OHLCV_1M_TABLE)
+                cur.execute(CREATE_OHLCV_1H_TABLE)
+                cur.execute(CREATE_ANALYTICS_TABLE)
+                for idx_sql in CREATE_INDEXES:
+                    cur.execute(idx_sql)
+        print("[DB] Tables and indexes created.")

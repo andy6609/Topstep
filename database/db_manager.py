@@ -49,3 +49,24 @@ class DatabaseManager:
                 for idx_sql in CREATE_INDEXES:
                     cur.execute(idx_sql)
         print("[DB] Tables and indexes created.")
+
+    def insert_trades(self, trades: List[Dict[str, Any]]) -> float:
+        """Batch insert trade records. Returns elapsed seconds."""
+        start = time.perf_counter()
+
+        with self.get_connection() as conn:
+            with conn.cursor() as cur:
+                values = [
+                    (t["symbol"], t["price"], t["quantity"],
+                     t["timestamp"], t["is_buyer_maker"])
+                    for t in trades
+                ]
+                extras.execute_values(
+                    cur,
+                    """INSERT INTO trades
+                       (symbol, price, quantity, timestamp, is_buyer_maker)
+                       VALUES %s""",
+                    values
+                )
+
+        return time.perf_counter() - start

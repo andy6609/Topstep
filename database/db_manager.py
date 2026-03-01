@@ -105,3 +105,48 @@ class DatabaseManager:
                     )
 
         return time.perf_counter() - start
+
+    def query_ohlcv(
+        self, table: str, symbol: str,
+        start_time: Optional[datetime] = None,
+        end_time: Optional[datetime] = None,
+        limit: int = 1000
+    ) -> List[Dict]:
+        """Query OHLCV by time range. Fast because of timestamp index."""
+        with self.get_connection() as conn:
+            with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
+                query = f"SELECT * FROM {table} WHERE symbol = %s"
+                params = [symbol]
+
+                if start_time:
+                    query += " AND timestamp >= %s"
+                    params.append(start_time)
+                if end_time:
+                    query += " AND timestamp <= %s"
+                    params.append(end_time)
+
+                query += " ORDER BY timestamp DESC LIMIT %s"
+                params.append(limit)
+
+                cur.execute(query, params)
+                return [dict(row) for row in cur.fetchall()]
+
+    def query_with_benchmark(self, query: str, params: list = None) -> Dict:
+        """Run query and return rows plus elapsed ms."""
+        start = time.perf_counter()
+
+        with self.get_connection() as conn:
+            with conn.cursor(cursor_factory=extras.RealDictCursor) as cur:
+                cur.execute(query, params or [])
+                rows = [dict(r) for r in cur.fetchall()]
+
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        return {
+            "rows": rows,
+            "elapsed_ms": round(elapsed_ms, 3),
+            "row_count": len(rows)
+        }
+
+    def close(self):
+        self.pool.closeall()
+        print("[DB] All connections closed.")

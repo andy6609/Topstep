@@ -37,25 +37,48 @@ class BinanceWebSocketClient:
         }
 
     async def start(self, duration_seconds: int = None):
-        """Connect and stream trades indefinitely (or until duration_seconds)."""
+        """Connect and stream trades with auto-reconnect on failure."""
         self.start_time = time.perf_counter()
 
-        async with websockets.connect(BINANCE_WS_URL) as ws:
-            print(f"[WS] Connected to {BINANCE_SYMBOL} stream")
+        while True:
+            try:
+                async with websockets.connect(BINANCE_WS_URL) as ws:
+                    print(f"[WS] Connected to {BINANCE_SYMBOL} stream")
+                    self._reconnect_count = 0
 
-            async for message in ws:
-                raw = json.loads(message)
-                trade = self._parse_trade(raw)
-                self.buffer.append(trade)
-                self.total_received += 1
+                    async for message in ws:
+                        raw = json.loads(message)
+                        trade = self._parse_trade(raw)
+                        self.buffer.append(trade)
+                        self.total_received += 1
 
-                if len(self.buffer) >= self.buffer_size:
-                    if self.on_buffer_full:
-                        await self.on_buffer_full(self.buffer.copy())
-                    self.buffer.clear()
+                        if len(self.buffer) >= self.buffer_size:
+                            if self.on_buffer_full:
+                                await self.on_buffer_full(self.buffer.copy())
+                            self.buffer.clear()
 
-                if duration_seconds:
-                    elapsed = time.perf_counter() - self.start_time
-                    if elapsed >= duration_seconds:
-                        print(f"[WS] Duration {duration_seconds}s reached, stopping.")
-                        return
+                        if duration_seconds:
+                            elapsed = time.perf_counter() - self.start_time
+                            if elapsed >= duration_seconds:
+                                print(f"[WS] Duration {duration_seconds}s reached, stopping.")
+                                return
+
+            except (websockets.ConnectionClosed, ConnectionError) as e:
+                self._reconnect_count += 1
+                wait = min(3 * self._reconnect_count, 30)
+                print(f"[WS] Connection lost: {e}. Reconnecting in {wait}s...")
+                await asyncio.sleep(wait)
+
+            except Exception as e:
+                print(f"[WS] Unexpected error: {e}")
+                raise
+
+    def get_stats(self) -> Dict:
+        """Return ingestion throughput stats."""
+        elapsed = time.perf_counter() - self.start_time if self.start_time else 0
+        return {
+            "total_received": self.total_received,
+            "elapsed_seconds": round(elapsed, 2),
+            "msgs_per_second": round(self.total_received / elapsed, 2) if elapsed > 0 else 0,
+            "reconnect_count": self._reconnect_count
+        }

@@ -35,3 +35,22 @@ class BinanceWebSocketClient:
             "timestamp": datetime.fromtimestamp(raw["T"] / 1000, tz=timezone.utc),
             "is_buyer_maker": raw["m"]
         }
+
+    async def start(self, duration_seconds: int = None):
+        """Connect and stream trades indefinitely (or until duration_seconds)."""
+        self.start_time = time.perf_counter()
+
+        async with websockets.connect(BINANCE_WS_URL) as ws:
+            print(f"[WS] Connected to {BINANCE_SYMBOL} stream")
+
+            async for message in ws:
+                raw = json.loads(message)
+                trade = self._parse_trade(raw)
+                self.buffer.append(trade)
+                self.total_received += 1
+
+                if duration_seconds:
+                    elapsed = time.perf_counter() - self.start_time
+                    if elapsed >= duration_seconds:
+                        print(f"[WS] Duration {duration_seconds}s reached, stopping.")
+                        return

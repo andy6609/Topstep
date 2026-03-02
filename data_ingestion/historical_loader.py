@@ -29,10 +29,20 @@ class HistoricalLoader:
 
         ticker = yf.Ticker(self.symbol)
         df = ticker.history(period=self.period, interval=self.interval)
+
+        # drop NaN rows (holidays, gaps in futures data)
+        df = df.dropna()
         self.raw_df = df.copy()
 
         candles = []
         for idx, row in df.iterrows():
+            # normalize to UTC naive datetime for consistent DB storage
+            ts = idx
+            if hasattr(ts, "tzinfo") and ts.tzinfo is not None:
+                ts = ts.tz_convert("UTC").tz_localize(None)
+            else:
+                ts = ts.tz_localize(None) if hasattr(ts, "tz_localize") else ts
+
             candles.append({
                 "symbol": self.symbol,
                 "open": float(row["Open"]),
@@ -40,7 +50,7 @@ class HistoricalLoader:
                 "low": float(row["Low"]),
                 "close": float(row["Close"]),
                 "volume": float(row["Volume"]),
-                "timestamp": idx.to_pydatetime(),
+                "timestamp": ts.to_pydatetime() if hasattr(ts, "to_pydatetime") else ts,
             })
 
         print(f"[Historical] Fetched {len(candles)} candles.")

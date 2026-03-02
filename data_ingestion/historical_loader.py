@@ -1,0 +1,47 @@
+"""
+Yahoo Finance historical data loader for NQ=F.
+"""
+
+import yfinance as yf
+import pandas as pd
+from datetime import datetime
+from typing import List, Dict
+
+from config import YAHOO_SYMBOL, YAHOO_PERIOD, YAHOO_INTERVAL
+
+
+class HistoricalLoader:
+
+    def __init__(
+        self,
+        symbol: str = YAHOO_SYMBOL,
+        period: str = YAHOO_PERIOD,
+        interval: str = YAHOO_INTERVAL
+    ):
+        self.symbol = symbol
+        self.period = period
+        self.interval = interval
+        self.raw_df: pd.DataFrame = None
+
+    def fetch(self) -> List[Dict]:
+        """Download OHLCV from Yahoo Finance."""
+        print(f"[Historical] Fetching {self.symbol} ({self.period}, {self.interval})...")
+
+        ticker = yf.Ticker(self.symbol)
+        df = ticker.history(period=self.period, interval=self.interval)
+        self.raw_df = df.copy()
+
+        candles = []
+        for idx, row in df.iterrows():
+            candles.append({
+                "symbol": self.symbol,
+                "open": float(row["Open"]),
+                "high": float(row["High"]),
+                "low": float(row["Low"]),
+                "close": float(row["Close"]),
+                "volume": float(row["Volume"]),
+                "timestamp": idx.to_pydatetime(),
+            })
+
+        print(f"[Historical] Fetched {len(candles)} candles.")
+        return candles

@@ -49,6 +49,11 @@ class BinanceWebSocketClient:
                 self.buffer.append(trade)
                 self.total_received += 1
 
+                if len(self.buffer) >= self.buffer_size:
+                    if self.on_buffer_full:
+                        await self.on_buffer_full(self.buffer.copy())
+                    self.buffer.clear()
+
                 if duration_seconds:
                     elapsed = time.perf_counter() - self.start_time
                     if elapsed >= duration_seconds:

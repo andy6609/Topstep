@@ -27,3 +27,24 @@ def realized_volatility(
 
     # prepend NaN to match input length
     return np.concatenate([[np.nan], vol])
+
+
+def realized_volatility_naive(
+    prices: np.ndarray,
+    window: int = VOLATILITY_WINDOW
+) -> np.ndarray:
+    """Same computation with a plain Python loop — for benchmark comparison only.
+
+    Exists to demonstrate how much slower pure Python is vs NumPy.
+    """
+    n = len(prices)
+    vol = np.full(n, np.nan)
+
+    for i in range(window + 1, n):
+        window_prices = prices[i - window:i + 1]
+        log_rets = []
+        for j in range(1, len(window_prices)):
+            log_rets.append(np.log(window_prices[j] / window_prices[j - 1]))
+        vol[i] = np.std(log_rets) * np.sqrt(252)
+
+    return vol

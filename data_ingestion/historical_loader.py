@@ -55,3 +55,16 @@ class HistoricalLoader:
 
         print(f"[Historical] Fetched {len(candles)} candles.")
         return candles
+
+    def save_to_db(self, db_manager, table: str = "ohlcv_1h") -> float:
+        """Fetch and insert into DB. Returns elapsed seconds."""
+        candles = self.fetch()
+        elapsed = db_manager.insert_ohlcv(table, candles)
+        print(f"[Historical] Saved {len(candles)} candles in {elapsed:.3f}s")
+        return elapsed
+
+    def get_dataframe(self) -> pd.DataFrame:
+        """Return cached DataFrame (fetches if needed)."""
+        if self.raw_df is None:
+            self.fetch()
+        return self.raw_df

@@ -48,3 +48,24 @@ def realized_volatility_naive(
         vol[i] = np.std(log_rets) * np.sqrt(252)
 
     return vol
+
+
+def volatility_by_hour(df: pd.DataFrame) -> Dict[int, float]:
+    """Average annualized volatility per hour of day.
+
+    Useful for NQ: find which hours move the most.
+    Args:
+        df: DataFrame with 'timestamp' and 'close' columns
+    Returns:
+        {9: 0.15, 10: 0.22, ...}
+    """
+    df = df.copy()
+    df["log_return"] = np.log(df["close"] / df["close"].shift(1))
+    df["hour"] = pd.to_datetime(df["timestamp"], utc=True).dt.hour
+
+    return (
+        df.groupby("hour")["log_return"]
+        .std()
+        .apply(lambda x: x * np.sqrt(252))
+        .to_dict()
+    )

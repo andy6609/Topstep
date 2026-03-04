@@ -82,3 +82,40 @@ class PnLCalculator:
             pnl_per_contract=round(price_diff * pos.point_value, 2),
             return_pct=round((price_diff / pos.entry_price) * 100, 4)
         )
+
+    def calculate(self, current_price: float) -> Dict:
+        """Full portfolio P&L at current_price."""
+        results = []
+        total_unrealized = 0.0
+
+        for pos in self.open_positions:
+            r = self._calc_pnl(pos, current_price)
+            total_unrealized += r.unrealized_pnl
+            results.append({
+                "symbol": pos.symbol, "side": pos.side,
+                "entry_price": pos.entry_price, "quantity": pos.quantity,
+                "unrealized_pnl": r.unrealized_pnl, "return_pct": r.return_pct
+            })
+
+        total_realized = sum(t["pnl"] for t in self.closed_trades)
+
+        return {
+            "positions": results,
+            "total_unrealized": round(total_unrealized, 2),
+            "total_realized": round(total_realized, 2),
+            "total_pnl": round(total_unrealized + total_realized, 2)
+        }
+
+
+def calculate_pnl_series(
+    entry_price: float,
+    prices: np.ndarray,
+    side: str = "long",
+    quantity: int = 1,
+    point_value: float = NQ_POINT_VALUE
+) -> np.ndarray:
+    """Vectorized P&L across a full price series."""
+    if side == "long":
+        return (prices - entry_price) * point_value * quantity
+    else:
+        return (entry_price - prices) * point_value * quantity

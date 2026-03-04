@@ -19,3 +19,39 @@ class RiskMetrics:
     max_drawdown_pct: float
     is_limit_breached: bool
     risk_level: str         # LOW / MEDIUM / HIGH / CRITICAL
+
+
+class RiskManager:
+
+    def __init__(
+        self,
+        daily_loss_limit: float = RISK_DAILY_LOSS_LIMIT,
+        max_drawdown_pct: float = RISK_MAX_DRAWDOWN_PCT
+    ):
+        self.daily_loss_limit = daily_loss_limit
+        self.max_drawdown_pct = max_drawdown_pct
+
+    def evaluate(self, daily_pnl: float, equity_curve: np.ndarray) -> RiskMetrics:
+        remaining = self.daily_loss_limit - daily_pnl
+        used_pct = (
+            (daily_pnl / self.daily_loss_limit * 100)
+            if self.daily_loss_limit != 0 else 0
+        )
+
+        dd, dd_pct = self._max_drawdown(equity_curve)
+
+        limit_breached = (
+            daily_pnl <= self.daily_loss_limit or
+            dd_pct >= self.max_drawdown_pct
+        )
+
+        return RiskMetrics(
+            daily_pnl=round(daily_pnl, 2),
+            daily_loss_limit=self.daily_loss_limit,
+            daily_loss_remaining=round(remaining, 2),
+            daily_loss_used_pct=round(used_pct, 2),
+            max_drawdown=round(dd, 2),
+            max_drawdown_pct=round(dd_pct, 4),
+            is_limit_breached=limit_breached,
+            risk_level=self._assess_risk_level(used_pct, dd_pct)
+        )

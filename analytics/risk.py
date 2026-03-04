@@ -55,3 +55,26 @@ class RiskManager:
             is_limit_breached=limit_breached,
             risk_level=self._assess_risk_level(used_pct, dd_pct)
         )
+
+    def _max_drawdown(self, equity_curve: np.ndarray) -> tuple:
+        """Max drawdown in dollars and as fraction of peak."""
+        if len(equity_curve) < 2:
+            return 0.0, 0.0
+
+        peak = np.maximum.accumulate(equity_curve)
+        drawdown = peak - equity_curve
+        max_dd = np.max(drawdown)
+        peak_at_max = peak[np.argmax(drawdown)]
+        max_dd_pct = max_dd / peak_at_max if peak_at_max > 0 else 0
+
+        return max_dd, max_dd_pct
+
+    def _assess_risk_level(self, loss_used_pct: float, drawdown_pct: float) -> str:
+        if loss_used_pct >= 90 or drawdown_pct >= self.max_drawdown_pct * 0.9:
+            return "CRITICAL"
+        elif loss_used_pct >= 75:
+            return "HIGH"
+        elif loss_used_pct >= 50:
+            return "MEDIUM"
+        else:
+            return "LOW"

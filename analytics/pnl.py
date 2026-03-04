@@ -115,6 +115,9 @@ def calculate_pnl_series(
     point_value: float = NQ_POINT_VALUE
 ) -> np.ndarray:
     """Vectorized P&L across a full price series."""
+    if side not in ("long", "short"):
+        raise ValueError(f"side must be 'long' or 'short', got '{side}'")
+
     if side == "long":
         return (prices - entry_price) * point_value * quantity
     else:

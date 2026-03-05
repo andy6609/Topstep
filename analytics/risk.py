@@ -78,3 +78,19 @@ class RiskManager:
             return "MEDIUM"
         else:
             return "LOW"
+
+
+def position_concentration(positions: List[Dict]) -> Dict:
+    """Fraction of total notional exposure per symbol.
+
+    Args:
+        positions: [{"symbol": "NQ", "notional": 360000}, ...]
+    Returns:
+        {"NQ": 0.8, "ES": 0.2}
+    """
+    if not positions:
+        return {}
+    total = sum(abs(p["notional"]) for p in positions)
+    if total == 0:
+        return {}
+    return {p["symbol"]: round(abs(p["notional"]) / total, 4) for p in positions}

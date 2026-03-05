@@ -84,3 +84,17 @@ def benchmark_pnl_comparison(entry_price: float, prices: np.ndarray) -> Dict:
     speedup = naive_r.avg_ms / vec.avg_ms if vec.avg_ms > 0 else 0
 
     return {"vectorized": vec, "naive": naive_r, "speedup": round(speedup, 1)}
+
+
+def format_benchmark_report(results: List[BenchmarkResult]) -> str:
+    lines = ["=" * 70, "BENCHMARK REPORT", "=" * 70]
+    for r in results:
+        lines.append(f"\n{r.name}")
+        lines.append(f"  Iterations:  {r.iterations}")
+        lines.append(f"  Avg:         {r.avg_ms:.3f} ms")
+        lines.append(f"  P50:         {r.p50_ms:.3f} ms")
+        lines.append(f"  P95:         {r.p95_ms:.3f} ms")
+        lines.append(f"  P99:         {r.p99_ms:.3f} ms")
+        lines.append(f"  Throughput:  {r.throughput:.1f} ops/sec")
+    lines.append("\n" + "=" * 70)
+    return "\n".join(lines)

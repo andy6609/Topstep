@@ -31,3 +31,24 @@ async def main():
     print("\n[1/6] Initializing database...")
     db = DatabaseManager()
     db.initialize()
+
+    # 2. NQ historical data
+    print("\n[2/6] Loading NQ historical data from Yahoo Finance...")
+    loader = HistoricalLoader()
+    elapsed = loader.save_to_db(db, table="ohlcv_1h")
+    print(f"       Loaded in {elapsed:.3f}s")
+
+    # 3. Binance live trades (60s)
+    print("\n[3/6] Collecting live BTC trades from Binance (60s)...")
+    ws_client = BinanceWebSocketClient(buffer_size=100)
+
+    async def on_buffer(trades):
+        insert_time = db.insert_trades(trades)
+        print(f"       Inserted {len(trades)} trades in {insert_time * 1000:.1f}ms")
+
+    ws_client.on_buffer_full = on_buffer
+    await ws_client.start(duration_seconds=60)
+
+    ws_stats = ws_client.get_stats()
+    print(f"       Total: {ws_stats['total_received']} msgs  |  "
+          f"{ws_stats['msgs_per_second']} msgs/sec")

@@ -26,6 +26,24 @@ async def get_prices(
             "message": "connect db to serve real data"}
 
 
+@app.get("/pnl")
+async def get_pnl(
+    symbol: str = Query("NQ"),
+    entry_price: float = Query(...),
+    current_price: float = Query(...),
+    side: str = Query("long"),
+    quantity: int = Query(1)
+):
+    """Calculate P&L for a position.
+
+    Example: GET /pnl?symbol=NQ&entry_price=18000&current_price=18050&side=long&quantity=2
+    """
+    from analytics.pnl import PnLCalculator
+    calc = PnLCalculator()
+    calc.open_position(symbol, side, entry_price, quantity)
+    return calc.calculate(current_price)
+
+
 @app.get("/analytics/volatility/{symbol}")
 async def get_volatility(
     symbol: str,

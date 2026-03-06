@@ -52,3 +52,32 @@ async def main():
     ws_stats = ws_client.get_stats()
     print(f"       Total: {ws_stats['total_received']} msgs  |  "
           f"{ws_stats['msgs_per_second']} msgs/sec")
+
+    # 4. Volatility analysis
+    print("\n[4/6] Running volatility analysis on NQ data...")
+    df = loader.get_dataframe()
+    prices = df["Close"].values
+
+    vol = realized_volatility(prices)
+    valid_vol = vol[~np.isnan(vol)]
+    current_vol = valid_vol[-1] if len(valid_vol) > 0 else 0.0
+    print(f"       Current NQ realized vol (annualized): {current_vol:.4f}")
+
+    nq_df = pd.DataFrame({"timestamp": df.index.to_list(), "close": df["Close"].values})
+    hourly = volatility_by_hour(nq_df)
+    peak_hour = max(hourly, key=hourly.get) if hourly else "N/A"
+    print(f"       Highest vol hour (UTC): {peak_hour}:00")
+
+    # 5. Benchmarks
+    print("\n[5/6] Running benchmarks...")
+    vol_bench = benchmark_volatility_comparison(prices)
+    print(f"       Volatility: {vol_bench['summary']}")
+
+    pnl_bench = benchmark_pnl_comparison(float(prices[-1]), prices)
+    print(f"       P&L: vectorized is {pnl_bench['speedup']:.1f}x faster")
+
+    query_result = db.query_with_benchmark(
+        "SELECT * FROM ohlcv_1h WHERE symbol = %s ORDER BY timestamp DESC LIMIT 100",
+        [YAHOO_SYMBOL]
+    )
+    print(f"       DB query (100 rows): {query_result['elapsed_ms']:.1f}ms")

@@ -81,3 +81,24 @@ async def main():
         [YAHOO_SYMBOL]
     )
     print(f"       DB query (100 rows): {query_result['elapsed_ms']:.1f}ms")
+
+    # 6. Summary
+    print("\n[6/6] Summary")
+    print("=" * 60)
+    print(f"  NQ historical candles : {len(prices)}")
+    print(f"  BTC live trades       : {ws_stats['total_received']}")
+    print(f"  Ingestion throughput  : {ws_stats['msgs_per_second']} msgs/sec")
+    print(f"  NQ realized vol       : {current_vol:.4f}")
+    print(f"  Peak vol hour (UTC)   : {peak_hour}:00")
+    print(f"  Vol calc speedup      : {vol_bench['speedup']:.1f}x (vectorized)")
+    print(f"  P&L calc speedup      : {pnl_bench['speedup']:.1f}x (vectorized)")
+    print(f"  DB query latency      : {query_result['elapsed_ms']:.1f}ms")
+    print("=" * 60)
+
+    db.close()
+    print("\nDone. Start API server with:")
+    print("  uvicorn api.server:app --reload --port 8000")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

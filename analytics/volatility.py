@@ -45,7 +45,7 @@ def realized_volatility_naive(
         log_rets = []
         for j in range(1, len(window_prices)):
             log_rets.append(np.log(window_prices[j] / window_prices[j - 1]))
-        vol[i] = np.std(log_rets) * np.sqrt(252)
+        vol[i] = np.std(log_rets, ddof=1) * np.sqrt(252)
 
     return vol
 

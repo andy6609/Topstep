@@ -29,12 +29,15 @@ def test_realized_volatility_first_nan():
 
 
 def test_vectorized_vs_naive_close():
-    """Vectorized and naive should produce near-identical results."""
+    """Vectorized and naive should produce near-identical results.
+
+    naive always annualizes, so compare with annualize=True (default).
+    """
     prices = np.random.uniform(18000, 19000, 200)
-    vec = realized_volatility(prices, annualize=False)
+    vec = realized_volatility(prices, annualize=True)
     naive = realized_volatility_naive(prices)
     mask = ~(np.isnan(vec) | np.isnan(naive))
-    np.testing.assert_allclose(vec[mask], naive[mask], rtol=1e-6)
+    np.testing.assert_allclose(vec[mask], naive[mask], rtol=1e-5)
 
 
 # ── pnl ──

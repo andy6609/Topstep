@@ -1,7 +1,6 @@
 # Trading Analytics Pipeline
 
 Real-time and historical market data pipeline for NQ futures and BTC/USDT.
-Built for Topstep Combine trading and Schonfeld DMFI Technology internship portfolio.
 
 ## Architecture
 
